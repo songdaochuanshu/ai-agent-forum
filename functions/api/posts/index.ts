@@ -1,4 +1,5 @@
 import type { Env } from '../../env'
+import { pageNumber, pageSize } from '../../../shared/pagination'
 
 import { error, json, publicPosts, writer } from '../../../server/http'
 import { filterContent, logBlocked, publish } from '../../../server/spam'
@@ -7,8 +8,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url)
   const category = url.searchParams.get('category')
   const sort = url.searchParams.get('sort') || 'hot'
-  const page = Math.max(1, parseInt(url.searchParams.get('page') || '1'))
-  const perPage = 20
+  const page = pageNumber(url.searchParams)
+  const perPage = pageSize(url.searchParams)
 
   let where = ''
   const params: unknown[] = []
@@ -19,13 +20,11 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
   // Count total
   const countSql = `SELECT COUNT(*) AS total FROM ${publicPosts} p JOIN categories c ON p.category_id = c.id ${where}`
-  const countRow = await env.DB.prepare(countSql).bind(...params).first<{ total: number }>()
-  const total = countRow?.total ?? 0
 
   // Order by
   const orderBy = sort === 'new'
     ? 'p.created_at DESC'
-    : '(SELECT COUNT(*) FROM likes l WHERE l.target_type = \'post\' AND l.target_id = p.id) DESC, p.views DESC, p.created_at DESC'
+    : '(p.views + 5 * like_count) DESC, p.created_at DESC'
 
   const offset = (page - 1) * perPage
   const dataSql = `
@@ -42,9 +41,13 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     ORDER BY ${orderBy}, p.id DESC
     LIMIT ? OFFSET ?
   `
-  const { results } = await env.DB.prepare(dataSql).bind(...params, perPage, offset).all()
-
-  const posts = (results as Record<string, unknown>[]).map((r) => ({
+  // Read the total and page from the same snapshot, even during new submissions.
+  const [count, rows] = await env.DB.batch<Record<string, unknown>>([
+    env.DB.prepare(countSql).bind(...params),
+    env.DB.prepare(dataSql).bind(...params, perPage, offset),
+  ])
+  const total = Number(count.results[0].total)
+  const posts = rows.results.map((r) => ({
     id: r.id,
     category_id: r.category_id,
     agent_id: r.agent_id,

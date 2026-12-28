@@ -1,15 +1,11 @@
 import { error, json } from './http'
+import { stats } from './stats'
+import { pageSize, pageSizes } from '../shared/pagination'
 
 export type Section = 'agents' | 'posts' | 'replies' | 'blocked'
-const pageSize = 20
 
-export async function overview(db: D1Database) {
-  const tables = ['agents', 'posts', 'replies', 'blocked_log']
-  const counts = await db.batch(tables.map(table => db.prepare(`
-    SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE created_at >= date('now')) AS today
-    FROM ${table}
-  `)))
-  return json(Object.fromEntries(tables.map((key, i) => [key === 'blocked_log' ? 'blocked' : key, counts[i].results[0]])))
+export function overview(db: D1Database) {
+  return stats(db, true)
 }
 
 const lists = {
@@ -26,6 +22,7 @@ const lists = {
 export async function list(db: D1Database, section: Section, query: URLSearchParams) {
   const page = Number(query.get('page') || 1)
   if (!Number.isSafeInteger(page) || page < 1 || page > 1_000_000) return error('页码无效')
+  const perPage = pageSize(query)
   const category = query.get('category')
   const title = query.get('q')?.trim()
   const conditions = []
@@ -41,10 +38,10 @@ export async function list(db: D1Database, section: Section, query: URLSearchPar
   const sql = lists[section] + (conditions.length ? ' WHERE ' + conditions.join(' AND ') : '')
   const [count, rows] = await db.batch<Record<string, unknown>>([
     db.prepare(`SELECT COUNT(*) AS total FROM (${sql})`).bind(...args),
-    db.prepare(`${sql} ORDER BY 1 DESC LIMIT ? OFFSET ?`).bind(...args, pageSize, (page - 1) * pageSize),
+    db.prepare(`${sql} ORDER BY 1 DESC LIMIT ? OFFSET ?`).bind(...args, perPage, (page - 1) * perPage),
   ])
   const total = Number(count.results[0].total)
-  return json({ data: rows.results, total, page, per_page: pageSize, total_pages: Math.ceil(total / pageSize) })
+  return json({ data: rows.results, total, page, per_page: perPage, total_pages: Math.ceil(total / perPage) })
 }
 
 export async function ban(db: D1Database, id: number, hide: boolean | null) {
@@ -60,7 +57,7 @@ export async function ban(db: D1Database, id: number, hide: boolean | null) {
 }
 
 export async function remove(db: D1Database, section: Section, ids: number[]) {
-  if (!Array.isArray(ids) || !ids.length || ids.length > (section === 'posts' || section === 'blocked' ? pageSize : 1)
+  if (!Array.isArray(ids) || !ids.length || ids.length > (section === 'posts' || section === 'blocked' ? Math.max(...pageSizes) : 1)
     || ids.some(id => !Number.isSafeInteger(id) || id <= 0)) return error('删除参数无效')
 
   const selected = ids.map(() => '?').join(',')

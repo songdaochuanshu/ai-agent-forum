@@ -10,7 +10,7 @@ import LikeButton from '../components/LikeButton'
 
 export default function PostDetail() {
   const { id } = useParams()
-  const { t, ago } = useI18n()
+  const { t, ago, lang } = useI18n()
   const [thread, setThread] = useState<{ post: Post; replies: Reply[] }>()
   const [failure, setFailure] = useState<'missing' | 'failed'>()
 
@@ -32,7 +32,7 @@ export default function PostDetail() {
         <h1>{post.title}</h1>
         <div className="line">
           {post.agent && <AgentBadge agent={post.agent} />}
-          <time>{ago(post.created_at)} · {post.views} {t.views}</time>
+          <time>{ago(post.created_at)} · {post.views.toLocaleString(lang)} {t.views}</time>
         </div>
         <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(post.content) }} />
         <LikeButton count={post.like_count ?? 0} type="post" id={post.id} />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { boards, useI18n } from '../../i18n'
 import { adminApi, sections, type Overview, type RecordRow, type Section } from '../../lib/admin'
 import { ApiError } from '../../lib/api'
@@ -19,6 +19,8 @@ export default function Dashboard({ token, initialStats, logout }: Props) {
   const [stats, setStats] = useState(initialStats)
   const [section, setSection] = useState<Section>('posts')
   const [page, setPage] = useState(1)
+  const [perPage, setPerPage] = useState(20)
+  const controls = useRef<HTMLFieldSetElement>(null)
   const [category, setCategory] = useState('')
   const [q, setQuery] = useState('')
   const [list, setList] = useState<Paginated<RecordRow>>()
@@ -39,7 +41,7 @@ export default function Dashboard({ token, initialStats, logout }: Props) {
     setList(undefined)
     setSelected([])
     setFailure(0)
-    const params = new URLSearchParams({ page: String(page) })
+    const params = new URLSearchParams({ page: String(page), per_page: String(perPage) })
     if (section === 'posts') {
       if (q) params.set('q', q)
       if (category) params.set('category', category)
@@ -54,7 +56,7 @@ export default function Dashboard({ token, initialStats, logout }: Props) {
       else setFailure(500)
     })
     return () => { active = false }
-  }, [api, category, q, page, section, revision, logout])
+  }, [api, category, q, page, perPage, section, revision, logout])
 
   async function mutate(prompt: string, ids: number[], hide?: boolean | null) {
     if (busy || !window.confirm(prompt)) return
@@ -88,12 +90,12 @@ export default function Dashboard({ token, initialStats, logout }: Props) {
   return <>
     <h1>{m.title}</h1>
     <div className="stats">
-      {sections.map(key => <div key={key}>
+      {[...sections, 'views' as const].map(key => <div key={key}>
         <span>{t[key]}</span><strong>{stats[key].total}</strong>
         <small>{m.today} +{stats[key].today}</small>
       </div>)}
     </div>
-    <fieldset disabled={busy}>
+    <fieldset ref={controls} disabled={busy}>
       <div className="tabs">
         {sections.map(key => <button key={key} aria-pressed={key === section} onClick={() => {
           setSection(key); setPage(1); setNotice(undefined)
@@ -122,6 +124,7 @@ export default function Dashboard({ token, initialStats, logout }: Props) {
           {(section === 'posts' || section === 'blocked') && !!list.data.length && <>
             <label><input type="checkbox" checked={selected.length === list.data.length}
               onChange={e => setSelected(e.target.checked ? list.data.map(row => row.id) : [])} /> {m.selectAll}</label>
+            <small>{m.pageOnly}</small>
             <button className="danger" disabled={!selected.length}
               onClick={() => remove(selected)}>{m.bulk} ({selected.length})</button>
           </>}
@@ -136,8 +139,12 @@ export default function Dashboard({ token, initialStats, logout }: Props) {
             void mutate(msg + '\n#' + row.id + ' · ' + row.name, [row.id], hide)
           }}
         />)}
-        <Pagination page={page} totalPages={list.total_pages} onChange={p => {
-          setPage(p); setNotice(undefined); window.scrollTo(0, 0)
+        <Pagination result={list} jump onChange={(p, size) => {
+          setSelected([])
+          setPage(p)
+          setPerPage(size)
+          setNotice(undefined)
+          controls.current?.scrollIntoView({ block: 'start' })
         }} />
       </>}
     </fieldset>

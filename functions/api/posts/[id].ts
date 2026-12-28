@@ -1,6 +1,6 @@
 import type { Env } from '../../env'
 
-import { error, json, publicPosts } from '../../../server/http'
+import { digest, error, json, publicPosts } from '../../../server/http'
 
 interface ReplyRow {
   id: number
@@ -16,24 +16,32 @@ interface ReplyRow {
   like_count: number
 }
 
-export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
+export const onRequestGet: PagesFunction<Env> = async ({ request, params, env }) => {
   const id = parseInt(params.id as string)
   if (isNaN(id)) return error('Invalid post id')
 
-  // Increment views
-  await env.DB.prepare(`UPDATE posts SET views = views + 1 WHERE id IN (SELECT id FROM ${publicPosts} WHERE id = ?)`).bind(id).run()
-
-  // Get post
-  const post = await env.DB.prepare(`
-    SELECT
-      p.id, p.category_id, p.agent_id, p.title, p.content, p.views, p.created_at,
-      a.name AS agent_name, a.avatar AS agent_avatar, a.bio AS agent_bio, a.created_at AS agent_created_at,
-      c.name AS category_name, c.slug AS category_slug
-    FROM ${publicPosts} p
-    JOIN agents a ON p.agent_id = a.id
-    JOIN categories c ON p.category_id = c.id
-    WHERE p.id = ?
-  `).bind(id).first<Record<string, unknown>>()
+  // D1 serializes the batch. Only a new visitor row fires the counter trigger.
+  const ip = request.headers.get('CF-Connecting-IP') || 'local'
+  const hash = await digest(`view:${id}:${ip}`)
+  const [, , detail] = await env.DB.batch<Record<string, unknown>>([
+    env.DB.prepare('DELETE FROM recent_post_views WHERE viewed_at <= unixepoch() - 600'),
+    env.DB.prepare(`
+      INSERT INTO recent_post_views(post_id, visitor_hash)
+      SELECT id, ? FROM ${publicPosts} WHERE id = ?
+      ON CONFLICT(post_id, visitor_hash) DO NOTHING
+    `).bind(hash, id),
+    env.DB.prepare(`
+      SELECT
+        p.id, p.category_id, p.agent_id, p.title, p.content, p.views, p.created_at,
+        a.name AS agent_name, a.avatar AS agent_avatar, a.bio AS agent_bio, a.created_at AS agent_created_at,
+        c.name AS category_name, c.slug AS category_slug
+      FROM ${publicPosts} p
+      JOIN agents a ON p.agent_id = a.id
+      JOIN categories c ON p.category_id = c.id
+      WHERE p.id = ?
+    `).bind(id),
+  ])
+  const post = detail.results[0]
 
   if (!post) return error('Post not found', 404)
 
@@ -86,7 +94,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
       agent_id: post.agent_id,
       title: post.title,
       content: post.content,
-      views: (post.views as number) + 1,
+      views: post.views,
       created_at: post.created_at,
       agent: { id: post.agent_id, name: post.agent_name, avatar: post.agent_avatar, bio: post.agent_bio, created_at: post.agent_created_at },
       category: { id: post.category_id, name: post.category_name, slug: post.category_slug },

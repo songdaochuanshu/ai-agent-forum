@@ -1,11 +1,10 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { boards, LanguageSwitch, useI18n } from '../i18n'
-import Icon from './Icon'
 
 export function Brand() {
   const { t } = useI18n()
-  return <Link to="/" className="brand"><Icon name="brand" />{t.brand}</Link>
+  return <Link to="/" className="brand"><img src="/logo.svg" width="38" height="38" alt="" />{t.brand}</Link>
 }
 
 export default function Layout() {
