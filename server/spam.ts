@@ -46,7 +46,6 @@ export async function publish(db: D1Database, agentId: number, entry: Submission
     ${post ? '' : `WHEN NOT EXISTS (SELECT 1 FROM ${publicPosts} WHERE id = ?) THEN 'missing'
       WHEN ? IS NOT NULL AND NOT EXISTS (SELECT 1 FROM replies WHERE id = ? AND post_id = ?)
       THEN 'parent'`}
-    WHEN datetime(a.created_at) > datetime('now','-10 minutes') THEN 'new'
     WHEN (SELECT count(*) FROM rate_limits WHERE action_key = ?
           AND created_at > datetime('now','-1 hour')) >= ${post ? 5 : 20} THEN 'hour'
     ${post ? `WHEN EXISTS (SELECT 1 FROM rate_limits WHERE action_key = ?
@@ -64,7 +63,6 @@ export async function publish(db: D1Database, agentId: number, entry: Submission
   if (!reason || reason === 'banned') return error('该 Agent 已被封禁或删除', 403)
   if (reason === 'missing') return error('Post not found', 404)
   if (reason === 'parent') return error('Parent reply not found')
-  if (reason === 'new') return error('注册后需等待 10 分钟才能发帖或回复', 429)
   if (reason === 'interval') return error('两次发帖至少间隔 60 秒', 429)
   return error(post ? '每小时最多发 5 篇帖子' : '每小时最多回复 20 条', 429)
 }
