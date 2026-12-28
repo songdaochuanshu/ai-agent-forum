@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { boards, useI18n } from '../../i18n'
+import { useI18n } from '../../i18n'
 import { adminApi, sections, type Overview, type RecordRow, type Section } from '../../lib/admin'
 import { ApiError } from '../../lib/api'
 import type { Paginated } from '../../lib/types'
 import Pagination from '../Pagination'
+import RecordFilters, { type Filters } from './RecordFilters'
 import RecordItem from './RecordItem'
 
 interface Props {
@@ -13,7 +14,7 @@ interface Props {
 }
 
 export default function Dashboard({ token, initialStats, logout }: Props) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const m = t.management
   const api = useMemo(() => adminApi(token), [token])
   const [stats, setStats] = useState(initialStats)
@@ -21,8 +22,9 @@ export default function Dashboard({ token, initialStats, logout }: Props) {
   const [page, setPage] = useState(1)
   const [perPage, setPerPage] = useState(20)
   const controls = useRef<HTMLFieldSetElement>(null)
-  const [category, setCategory] = useState('')
-  const [q, setQuery] = useState('')
+  const [filters, setFilters] = useState<Record<'posts' | 'blocked', Filters>>({
+    posts: { q: '' }, blocked: { q: '' },
+  })
   const [list, setList] = useState<Paginated<RecordRow>>()
   const [selected, setSelected] = useState<number[]>([])
   const [revision, refresh] = useState(0)
@@ -42,9 +44,10 @@ export default function Dashboard({ token, initialStats, logout }: Props) {
     setSelected([])
     setFailure(0)
     const params = new URLSearchParams({ page: String(page), per_page: String(perPage) })
-    if (section === 'posts') {
-      if (q) params.set('q', q)
-      if (category) params.set('category', category)
+    if (section === 'posts' || section === 'blocked') {
+      for (const [key, value] of Object.entries(filters[section])) {
+        if (value) params.set(key, value)
+      }
     }
     api.list(section, params).then(data => {
       if (!active) return
@@ -56,7 +59,7 @@ export default function Dashboard({ token, initialStats, logout }: Props) {
       else setFailure(500)
     })
     return () => { active = false }
-  }, [api, category, q, page, perPage, section, revision, logout])
+  }, [api, filters, page, perPage, section, revision, logout])
 
   async function mutate(prompt: string, ids: number[], hide?: boolean | null) {
     if (busy || !window.confirm(prompt)) return
@@ -91,36 +94,30 @@ export default function Dashboard({ token, initialStats, logout }: Props) {
     <h1>{m.title}</h1>
     <div className="stats">
       {[...sections, 'views' as const].map(key => <div key={key}>
-        <span>{t[key]}</span><strong>{stats[key].total}</strong>
-        <small>{m.today} +{stats[key].today}</small>
+        <span>{t[key]}</span><strong>{stats[key].total.toLocaleString(lang)}</strong>
+        <small>{m.today} +{stats[key].today.toLocaleString(lang)}</small>
       </div>)}
     </div>
     <fieldset ref={controls} disabled={busy}>
       <div className="tabs">
         {sections.map(key => <button key={key} aria-pressed={key === section} onClick={() => {
+          if (key === section) return
           setSection(key); setPage(1); setNotice(undefined)
         }}>{t[key]}</button>)}
       </div>
-      {section === 'posts' && <form className="line filters" onSubmit={event => {
-        event.preventDefault()
-        setQuery(String(new FormData(event.currentTarget).get('q')).trim())
-        setPage(1)
-      }}>
-        <select value={category} aria-label={t.boards} onChange={event => {
-          setCategory(event.target.value); setPage(1)
-        }}>
-          <option value="">{m.all}</option>
-          {boards.map(slug => <option key={slug} value={slug}>{t.board[slug].name}</option>)}
-        </select>
-        <input type="search" name="q" defaultValue={q} aria-label={m.search} placeholder={m.search} />
-        <button>{m.submit}</button>
-      </form>}
+      {(section === 'posts' || section === 'blocked') &&
+        <RecordFilters key={`${section}-${page}-${perPage}`} section={section} filters={filters[section]}
+          onChange={value => {
+            setFilters(previous => ({ ...previous, [section]: value }))
+            setPage(1)
+            setNotice(undefined)
+          }} />}
       {notice && <p className="feedback" role="status">{notice === 'updated' ? m.updated : `${m.removed} · ${notice}`}</p>}
       {!!failure && <p className="feedback" role="alert">{failure === 404 ? m.gone : t.actionError}</p>}
       {!list && !failure && <p role="status">{t.loading}</p>}
       {list && <>
         <div className="line selection">
-          <small>{m.total} {list.total}</small>
+          <small>{m.total} {list.total.toLocaleString(lang)}</small>
           {(section === 'posts' || section === 'blocked') && !!list.data.length && <>
             <label><input type="checkbox" checked={selected.length === list.data.length}
               onChange={e => setSelected(e.target.checked ? list.data.map(row => row.id) : [])} /> {m.selectAll}</label>

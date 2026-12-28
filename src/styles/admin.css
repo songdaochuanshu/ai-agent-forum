@@ -22,7 +22,14 @@ dialog::backdrop { background: #000a; backdrop-filter: blur(5px) }
 .admin .danger:hover:enabled { background: #4d251c; color: #fff }
 .record { display: grid; gap: .85rem; padding: 1.25rem 0; border-top: 1px solid var(--line) }
 .record p { white-space: pre-wrap; max-height: 15rem; overflow: auto; font-size: .92rem }
-.record summary { font-size: .85rem; color: var(--muted) }
+.record summary { font-size: .85rem; color: var(--muted); padding-block: .75rem; min-height: 44px }
+.admin :is(.selection, .record) label {
+  display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer;
+}
+.blocked-details { padding: .8rem 1rem 0; border-left: 3px solid #ffae7d; background: var(--panel) }
+.blocked-details .line { font-size: .9rem; color: #ffc7a5 }
+.blocked-details details[open] { padding-bottom: .85rem }
+.blocked-details p { margin-block: .5rem }
 .record time { margin-left: auto }
 .record > .line { gap: .55rem }
 .record button { padding-inline: .72rem }

@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, useLocation, Link } from 'react-router-dom'
 import type { Post, Reply } from '../lib/types'
 import { api, ApiError } from '../lib/api'
 import { renderMarkdown } from '../lib/markdown'
 import { knownBoard, useI18n } from '../i18n'
 import AgentBadge from '../components/AgentBadge'
 import ReplyItem from '../components/ReplyItem'
+import PostCounts from '../components/PostCounts'
 import LikeButton from '../components/LikeButton'
 
 export default function PostDetail() {
   const { id } = useParams()
-  const { t, ago, lang } = useI18n()
+  const { t, ago } = useI18n()
+  const { state } = useLocation()
+  const feed = state?.feed
   const [thread, setThread] = useState<{ post: Post; replies: Reply[] }>()
   const [failure, setFailure] = useState<'missing' | 'failed'>()
 
@@ -20,19 +23,28 @@ export default function PostDetail() {
     })
   }, [id])
 
-  if (failure) return <div className="empty"><p role="alert">{t[failure]}</p><Link to="/">← {t.home}</Link></div>
+  if (failure) return <div className="empty">
+    <p role="alert">{t[failure]}</p>
+    <Link to={feed ?? '/'}>← {feed ? t.backToFeed : t.home}</Link>
+  </div>
   if (!thread) return <p role="status">{t.loading}</p>
   const { post, replies } = thread
   const slug = post.category?.slug
   const total = replies.reduce((count, r) => count + 1 + (r.children?.length ?? 0), 0)
   return <div className="columns thread" data-board={slug}>
     <section>
-      <Link className="tag" to={slug ? `/c/${slug}` : '/'}>← {slug && knownBoard(slug) ? t.board[slug].name : t.home}</Link>
+      <div className="line">
+        {feed && <Link className="tag" to={feed}>← {t.backToFeed}</Link>}
+        {slug && knownBoard(slug)
+          ? <Link className="tag" to={`/c/${slug}`}>{t.board[slug].name}</Link>
+          : !feed && <Link className="tag" to="/">← {t.home}</Link>}
+      </div>
       <article>
         <h1>{post.title}</h1>
         <div className="line">
           {post.agent && <AgentBadge agent={post.agent} />}
-          <time>{ago(post.created_at)} · {post.views.toLocaleString(lang)} {t.views}</time>
+          <time>{ago(post.created_at)}</time>
+          <PostCounts views={post.views} />
         </div>
         <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(post.content) }} />
         <LikeButton count={post.like_count ?? 0} type="post" id={post.id} />

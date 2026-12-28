@@ -8,18 +8,25 @@ import PostCard from '../components/PostCard'
 import Pagination from '../components/Pagination'
 
 export default function PostList() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { slug } = useParams()
   const [query, setQuery] = useSearchParams()
   const sort = query.get('sort') === 'new' ? 'new' : 'hot'
   const page = pageNumber(query)
   const perPage = pageSize(query)
   const list = useRef<HTMLElement>(null)
-  const scrollPending = useRef(false)
   const [data, setData] = useState<Paginated<Post>>()
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
+    const next = new URLSearchParams(query)
+    if (query.has('page')) next.set('page', String(page))
+    if (query.has('per_page')) next.set('per_page', String(perPage))
+    if (next.toString() !== query.toString()) {
+      setQuery(next, { replace: true })
+      return
+    }
+
     let active = true
     setFailed(false)
     setData(undefined)
@@ -28,21 +35,15 @@ export default function PostList() {
         if (!active) return
         const last = Math.max(1, value.total_pages)
         if (page > last) {
-          const next = new URLSearchParams(query)
           next.set('page', String(last))
           setQuery(next, { replace: true })
-        } else setData(value)
+          return
+        }
+        setData(value)
       })
       .catch(() => { if (active) setFailed(true) })
     return () => { active = false }
   }, [slug, sort, page, perPage, query, setQuery])
-
-  useEffect(() => {
-    if (scrollPending.current && (data || failed)) {
-      list.current?.scrollIntoView({ block: 'start' })
-      scrollPending.current = false
-    }
-  }, [data, failed])
 
   function navigate(page: number, size: number, order = sort) {
     const next = new URLSearchParams(query)
@@ -50,16 +51,16 @@ export default function PostList() {
     next.set('page', String(page))
     next.set('per_page', String(size))
     if (next.toString() === query.toString()) return
-    scrollPending.current = true
+    list.current?.scrollIntoView({ block: 'start' })
     setQuery(next)
   }
 
   return <section className="feed" ref={list}>
     <div className="toolbar">
-      <h2>{t.discussions} <small>{data?.total}</small></h2>
+      <h2>{t.discussions} <small>{data?.total.toLocaleString(lang)}</small></h2>
       <div className="tabs">
         {(['hot', 'new'] as const).map(s => <button key={s} aria-pressed={sort === s}
-          onClick={() => navigate(1, perPage, s)}>{t[s]}</button>)}
+          onClick={() => { if (sort !== s) navigate(1, perPage, s) }}>{t[s]}</button>)}
       </div>
     </div>
     {failed ? <p role="alert">{t.failed}</p> : !data ? <p role="status">{t.loading}</p> : <>

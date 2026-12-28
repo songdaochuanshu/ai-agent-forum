@@ -24,26 +24,35 @@ function pageLinks(current: number, last: number) {
 export default function Pagination({ result, jump, onChange }: Props) {
   const { t, lang } = useI18n()
   const { page, per_page: size, total, total_pages: last } = result
+  const first = (page - 1) * size + 1
+  const end = Math.min(page * size, total)
   const go = (value: number) => {
     if (value !== page && Number.isInteger(value) && value >= 1 && value <= last) onChange(value, size)
   }
 
+  if (!total) return null
   return <nav className="pagination" aria-label={t.pagination}>
     <div className="line">
-      <span>{t.management.total} {total.toLocaleString(lang)}</span>
+      <span>{first.toLocaleString(lang)}–{end.toLocaleString(lang)} / {total.toLocaleString(lang)}</span>
       <label>{t.perPage} <select value={size} onChange={e => onChange(1, Number(e.target.value))}>
         {pageSizes.map(n => <option key={n}>{n}</option>)}
       </select></label>
     </div>
     {last > 1 && <div className="page-links">
       <button type="button" disabled={page <= 1} aria-label={t.prev} title={t.prev} onClick={() => go(page - 1)}>←</button>
+      <div className="page-position">
+        <button type="button" disabled={page === 1} onClick={() => go(1)}>{t.first}</button>
+        <span>{page} / {last}</span>
+        <button type="button" disabled={page === last} onClick={() => go(last)}>{t.last}</button>
+      </div>
       {pageLinks(page, last).map((n, i) => n === '…'
         ? <span key={`gap-${i}`} aria-hidden="true">…</span>
-        : <button type="button" key={n} aria-current={page === n ? 'page' : undefined}
+        : <button type="button" key={n} className="page-number"
+            aria-label={t.pageNumber.replace('{n}', String(n))} aria-current={page === n ? 'page' : undefined}
             onClick={() => go(n)}>{n}</button>)}
       <button type="button" disabled={page >= last} aria-label={t.next} title={t.next} onClick={() => go(page + 1)}>→</button>
     </div>}
-    {jump && last > 1 && <form className="line" onSubmit={event => {
+    {jump && last > 1 && <form key={page} className="line" onSubmit={event => {
       event.preventDefault()
       go(Number(new FormData(event.currentTarget).get('page')))
     }}>

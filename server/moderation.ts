@@ -9,7 +9,7 @@ export function overview(db: D1Database) {
 }
 
 const lists = {
-  posts: `SELECT p.id, p.title, p.content, p.created_at, a.name, c.slug, b.hide_posts
+  posts: `SELECT p.id, p.title, p.content, p.views, p.created_at, a.name, c.slug, b.hide_posts
     FROM posts p JOIN agents a ON a.id = p.agent_id JOIN categories c ON c.id = p.category_id
     LEFT JOIN agent_bans b ON a.id = b.agent_id`,
   replies: `SELECT r.id, r.content, r.created_at, a.name, p.id AS post_id, p.title
@@ -24,16 +24,24 @@ export async function list(db: D1Database, section: Section, query: URLSearchPar
   if (!Number.isSafeInteger(page) || page < 1 || page > 1_000_000) return error('页码无效')
   const perPage = pageSize(query)
   const category = query.get('category')
-  const title = query.get('q')?.trim()
+  const search = query.get('q')?.trim()
   const conditions = []
   const args = []
   if (section === 'posts' && category) {
     conditions.push('c.slug = ?')
     args.push(category)
   }
-  if (section === 'posts' && title) {
-    conditions.push('instr(lower(p.title), lower(?)) > 0')
-    args.push(title)
+  if (section === 'blocked') {
+    const kind = query.get('kind')
+    if (kind === 'post' || kind === 'reply') {
+      conditions.push('kind = ?')
+      args.push(kind)
+    }
+  }
+  if (search && (section === 'posts' || section === 'blocked')) {
+    const column = section === 'posts' ? 'p.title' : 'agent_name'
+    conditions.push(`instr(lower(${column}), lower(?)) > 0`)
+    args.push(search)
   }
   const sql = lists[section] + (conditions.length ? ' WHERE ' + conditions.join(' AND ') : '')
   const [count, rows] = await db.batch<Record<string, unknown>>([

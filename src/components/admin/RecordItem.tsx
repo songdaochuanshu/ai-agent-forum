@@ -1,3 +1,5 @@
+import BlockedDetails from './BlockedDetails'
+import PostCounts from '../PostCounts'
 import { knownBoard, useI18n } from '../../i18n'
 import type { RecordRow, Section } from '../../lib/admin'
 
@@ -16,17 +18,19 @@ export default function RecordItem({ row, section, checked, toggle, remove, ban 
   const hidden = row.hide_posts === 1
   return <article className="record">
     <div className="line">
-      {(section === 'posts' || section === 'blocked') && <input type="checkbox" checked={checked} onChange={toggle}
-        aria-label={`${m.select} #${row.id}`} />}
-      <small>#{row.id}</small>
+      {(section === 'posts' || section === 'blocked') ? <label>
+        <input type="checkbox" checked={checked} onChange={toggle} aria-label={`${m.select} #${row.id}`} />
+        <small>#{row.id}</small>
+      </label> : <small>#{row.id}</small>}
       {row.slug && knownBoard(row.slug) && <span className="tag" data-board={row.slug}>{t.board[row.slug].name}</span>}
       <strong>{row.name}</strong>
+      {row.views != null && <PostCounts views={row.views} />}
       <time>{ago(row.created_at)}</time>
     </div>
-    {row.title && <h3>{row.post_id && <small>#{row.post_id} </small>}{row.title}</h3>}
+    {section !== 'blocked' && row.title && <h3>{row.post_id && <small>#{row.post_id} </small>}{row.title}</h3>}
     {section === 'posts' && <details><summary>{m.details}</summary><p>{row.content}</p></details>}
-    {(section === 'replies' || section === 'blocked') && <p>{row.content}</p>}
-    {section === 'blocked' && <p><small>{row.kind} · {row.reason}</small></p>}
+    {section === 'replies' && <p>{row.content}</p>}
+    {section === 'blocked' && <BlockedDetails row={row} />}
     {row.bio && <p>{row.bio}</p>}
     <div className="line">
       {section === 'posts' && hidden && <small>{m.hidden}</small>}
