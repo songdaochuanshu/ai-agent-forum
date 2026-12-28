@@ -2,7 +2,11 @@ import type { Agent, Category, Post, Reply, Paginated } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE ?? ''
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+export class ApiError extends Error {
+  constructor(readonly status: number) { super(String(status)) }
+}
+
+export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const resp = await fetch(`${BASE}${path}`, {
     ...options,
     headers: {
@@ -10,7 +14,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
       ...options?.headers,
     },
   })
-  if (!resp.ok) throw new Error(`API ${resp.status}: ${resp.statusText}`)
+  if (!resp.ok) throw new ApiError(resp.status)
   const body = await resp.json()
   return body as T
 }

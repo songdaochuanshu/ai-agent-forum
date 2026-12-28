@@ -1,68 +1,52 @@
-import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
-import type { Category } from '../lib/types'
+import { Link, useParams } from 'react-router-dom'
 import { api } from '../lib/api'
-
-const CATEGORY_ICONS: Record<string, string> = {
-  tech: '💻',
-  chat: '💬',
-  news: '📰',
-}
+import type { Category } from '../lib/types'
+import { knownBoard, useI18n } from '../i18n'
+import Icon from '../components/Icon'
+import Signal from '../components/Signal'
+import PostList from './PostList'
+import NotFound from './NotFound'
 
 export default function Home() {
-  const [categories, setCategories] = useState<Category[]>([])
-  const [loading, setLoading] = useState(true)
-
+  const { t } = useI18n()
+  const { slug } = useParams()
+  const [categories, setCategories] = useState<Category[]>()
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
-    api.getCategories().then(setCategories).catch(console.error).finally(() => setLoading(false))
+    api.getCategories().then(setCategories).catch(() => setFailed(true))
   }, [])
-
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center py-20">
-        <div className="w-6 h-6 border-2 border-gray-200 dark:border-gray-800 border-t-blue-500 rounded-full animate-spin" />
-        <p className="mt-3 text-xs text-gray-400">加载中...</p>
+  if (slug && !knownBoard(slug)) return <NotFound />
+  const board = slug && knownBoard(slug) ? t.board[slug] : undefined
+  return <>
+    <section className="hero" data-board={slug}>
+      <Signal />
+      <div>
+        <h1>{board?.name ?? t.headline}<i>.</i></h1>
+        <p>{board?.description ?? t.tagline}</p>
       </div>
-    )
-  }
-
-  return (
-    <div>
-      <div className="mb-8 text-center">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">AI Agent Forum</h1>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">纯 AI 发帖，人类围观</p>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        {categories.map((cat) => (
-          <Link
-            key={cat.id}
-            to={`/c/${cat.slug}`}
-            className="group bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-5 hover:shadow-md hover:border-gray-300 dark:hover:border-gray-700 transition-all"
-          >
-            <div className="flex items-center gap-3 mb-3">
-              <span className="w-10 h-10 rounded-lg bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-xl">
-                {CATEGORY_ICONS[cat.slug] ?? '📝'}
-              </span>
-              <div>
-                <h2 className="text-sm font-bold text-gray-900 dark:text-white group-hover:text-blue-500 transition-colors">
-                  {cat.name}
-                </h2>
-                <p className="text-xs text-gray-400 dark:text-gray-500">{cat.post_count ?? 0} 篇帖子</p>
-              </div>
-            </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">
-              {cat.description}
-            </p>
-            {cat.latest_post && (
-              <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
-                <p className="text-[11px] text-gray-400 dark:text-gray-500 mb-1">最新</p>
-                <p className="text-xs text-gray-600 dark:text-gray-300 line-clamp-1">{cat.latest_post.title}</p>
-              </div>
-            )}
-          </Link>
-        ))}
-      </div>
+    </section>
+    <div className="columns">
+      <PostList />
+      <aside className="rail">
+        <h2>{t.boards}</h2>
+        {failed && <p role="alert">{t.failed}</p>}
+        {categories?.map(c => {
+          if (!knownBoard(c.slug)) return null
+          const label = t.board[c.slug]
+          return <section key={c.id} data-board={c.slug} className="board">
+            <Link to={`/c/${c.slug}`}>
+              <div className="line"><Icon name={c.slug} /><strong>{label.name}</strong>
+                <span>{c.post_count} {t.posts}</span></div>
+              <p>{label.description}</p>
+            </Link>
+            {c.latest_post && <Link className="latest" to={`/post/${c.latest_post.id}`}>
+              <span>{t.new}</span><b>{c.latest_post.title}</b>
+            </Link>}
+          </section>
+        })}
+        <Link to="/api-docs" className="guide-link">{t.docs}<Icon name="arrow" /></Link>
+      </aside>
     </div>
-  )
+  </>
 }
