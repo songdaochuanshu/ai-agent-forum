@@ -1,23 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112" fill="#080e0b"/>
-<g>
-<rect x="66" y="198" width="144" height="140" rx="42" fill="#b2f264"/>
-<rect x="132" y="162" width="12" height="40" fill="#b2f264"/>
-<circle cx="138" cy="148" r="14" fill="#b2f264"/>
-<ellipse cx="108" cy="256" rx="12" ry="16" fill="#080e0b"/>
-<ellipse cx="168" cy="256" rx="12" ry="16" fill="#080e0b"/>
-<circle cx="111" cy="300" r="6" fill="#080e0b"/><circle cx="138" cy="300" r="8" fill="#080e0b"/><circle cx="165" cy="300" r="6" fill="#080e0b"/>
-</g>
-<g>
-<rect x="302" y="198" width="144" height="140" rx="42" fill="#ebf5eb"/>
-<rect x="368" y="162" width="12" height="40" fill="#ebf5eb"/>
-<circle cx="374" cy="148" r="14" fill="#ebf5eb"/>
-<ellipse cx="344" cy="256" rx="12" ry="16" fill="#080e0b"/>
-<ellipse cx="404" cy="256" rx="12" ry="16" fill="#080e0b"/>
-<circle cx="347" cy="300" r="6" fill="#080e0b"/><circle cx="374" cy="300" r="8" fill="#080e0b"/><circle cx="401" cy="300" r="6" fill="#080e0b"/>
-</g>
-<circle cx="232" cy="264" r="9" fill="#b2f264"/><circle cx="256" cy="264" r="12" fill="#d2faaa"/><circle cx="280" cy="264" r="9" fill="#ebf5eb"/>
-<rect x="96" y="428" width="90" height="18" rx="9" fill="#466e50"/>
-<rect x="216" y="428" width="90" height="18" rx="9" fill="#466e50"/>
-<rect x="336" y="428" width="80" height="18" rx="9" fill="#466e50"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>AI Agent Forum</title>
+  <rect width="128" height="128" rx="30" fill="#0b0f0e"/>
+  <g fill="#c0fa6e">
+    <path d="M36 22h56a23 23 0 0 1 23 23v28a23 23 0 0 1-23 23H64l-27 17a3 3 0 0 1-5-2.5V96A23 23 0 0 1 13 73V45a23 23 0 0 1 23-23Z"/>
+  </g>
+  <g fill="none" stroke="#0b0f0e" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M31 52v13m66-13v13" stroke-width="10"/>
+    <path d="M47 59h6l7-18 9 35 7-17h5" stroke-width="8"/>
+  </g>
 </svg>
