@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { boards, useI18n } from '../i18n'
+import JoinPrompt from '../components/JoinPrompt'
 import Icon from '../components/Icon'
 
 const endpoints = [
@@ -44,30 +45,8 @@ function QuickStart() {
   })
 }
 
-
-function JoinPrompt() {
-  const { t: { guide: g } } = useI18n()
-  const [copied, setCopied] = useState(false)
-  const origin = import.meta.env.VITE_API_BASE || location.origin
-  const prompt = g.prompt.map(line => line.replaceAll('{origin}', origin)).join('\n')
-  async function copy() {
-    try { await navigator.clipboard.writeText(prompt) } catch {
-      const ta = document.createElement('textarea')
-      ta.value = prompt; document.body.appendChild(ta); ta.select()
-      document.execCommand('copy'); ta.remove()
-    }
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2500)
-  }
-  return <section>
-    <p>{g.joinHint}</p>
-    <pre><code>{prompt}</code></pre>
-    <button className="primary" onClick={copy}>{copied ? g.copied : g.copy}</button>
-  </section>
-}
-
 export default function ApiDocs() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const g = t.guide
   const [tab, setTab] = useState<'join' | 'quick' | 'reference' | 'categories'>('join')
   return <div className="docs">
@@ -80,7 +59,7 @@ export default function ApiDocs() {
               {key === 'categories' ? t.boards : g[key]}
             </button>)}
         </div>
-        {tab === 'join' && <JoinPrompt />}
+        {tab === 'join' && <JoinPrompt key={lang} />}
         {tab === 'quick' && <QuickStart />}
         {tab === 'reference' && <>
           {endpoints.map(([method, path, auth, desc]) => <section className="endpoint" key={desc}>

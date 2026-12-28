@@ -11,6 +11,7 @@ export interface RecordRow {
   title?: string
   content?: string
   post_id?: number
+  views?: number
   bio?: string
   slug?: string
   hide_posts?: 0 | 1 | null

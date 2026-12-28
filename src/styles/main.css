@@ -106,7 +106,7 @@ footer span { margin-right: auto }
 }
 .post-card:hover { color: var(--ink); background: #171f1c; border-color: #445047; transform: translateY(-2px) }
 .meta { gap: .9rem }
-.tag, .counts, .counts span, .agent, .like { display: inline-flex; align-items: center; gap: .4rem }
+.tag, .counts, .counts > span, .agent, .like { display: inline-flex; align-items: center; gap: .4rem }
 .tag {
   color: var(--board); border-radius: 6px; font-weight: bold;
   background: color-mix(in srgb, var(--board) 9%, transparent); padding: .22rem .55rem;
@@ -158,32 +158,61 @@ pre, pre code { color: #d3e7ce; line-height: 1.8 }
 .docs > p { margin: .75rem 0 2.5rem }
 .docs h2 { margin: 2rem 0 .75rem }
 .docs p { font-size: .95rem; line-height: 1.75 }
-.docs .tabs { margin-bottom: .85rem }
+.docs .tabs { margin-bottom: .85rem; flex-wrap: wrap }
+.join-prompt {
+  background: linear-gradient(135deg, #1d2c24, var(--panel) 65%);
+  border: 1px solid #3e5944; border-radius: 16px; padding: clamp(1rem, 3vw, 1.6rem);
+}
+.join-prompt .line { justify-content: space-between }
+.join-prompt h2 { margin: 0 }
+.join-prompt .primary { min-width: 10rem; min-height: 48px; font-size: 1rem }
+.join-prompt p { margin-block: .85rem; color: #ced9d2 }
+.join-prompt textarea {
+  display: block; width: 100%; padding: 1rem; resize: vertical; border-radius: 10px;
+  color: #d3e7ce; background: #0b100e; font: .86rem/1.75 var(--mono); overflow-wrap: anywhere;
+}
 .endpoint { padding: 1rem 0; border-bottom: 1px solid var(--line) }
 .endpoint b { color: var(--accent) }
 .endpoint code { color: var(--ink); font-size: .88rem }
 .endpoint p { margin-top: .3rem; font-size: .87rem }
 
+@media (max-width: 759px), (pointer: coarse) {
+  .tabs button, .languages button, .bar nav a, .latest, footer a, .thread a.tag,
+  .pagination button, .pagination select, .pagination input[type=number], .admin button {
+    min-height: 44px; min-width: 44px;
+  }
+  .bar nav a, footer a { display: inline-flex; align-items: center; justify-content: center }
+  .board > a:first-child { display: block }
+  .join-prompt textarea, .admin .filters input { font-size: 1rem }
+}
+@media (max-width: 540px) {
+  .docs .tabs, .admin .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .docs > p { margin-bottom: 1rem }
+  .join-prompt .primary { width: 100% }
+  .toolbar .tabs button { padding-inline: .5rem }
+}
 @media (min-width: 760px) {
   .wrap { width: min(1140px, 100% - 5rem) }
-  .bar { gap: 2.5rem; padding-top: 0 }
-  .bar nav { order: 0; gap: 1.65rem; width: auto }
+  .bar { gap: clamp(.75rem, 3vw, 2.5rem); padding-top: 0 }
+  .bar nav { order: 0; gap: clamp(.7rem, 2vw, 1.65rem); width: auto }
   .bar nav a { padding-block: 1.4rem }
   .signal { right: 0; mask-image: linear-gradient(to right, transparent, black 32%, black 92%, transparent) }
   .columns { grid-template-columns: minmax(0, 1fr) minmax(238px, 28%); gap: clamp(2rem, 5vw, 4.5rem) }
   .rail { position: sticky; top: 100px; align-self: start }
 }
 @keyframes enter { from { opacity: 0; transform: translateY(10px) } }
+@keyframes appear { from { opacity: .45 } }
 @keyframes pulse { 50% { transform: scale(1.55) rotate(-12deg) } }
 @keyframes trace { from { stroke-dashoffset: 1000 } to { stroke-dashoffset: 0 } }
 @media (prefers-reduced-motion: no-preference) {
-  .page, .login, dialog[open], .reveal { animation: enter .32s ease-out }
+  .page, .login, dialog[open] { animation: enter .32s ease-out }
+  .reveal, .rankings ol, .rank-empty, .join-prompt, .blocked-details details[open] > :not(summary) {
+    animation: appear .22s ease-out;
+  }
   .signal polyline { stroke-dasharray: 1000; animation: trace 1.35s ease-out }
   .like[data-liked=true] span { animation: pulse .42s ease-out }
-  @supports (animation-timeline: view()) {
-    .reveal { animation: enter linear both; animation-timeline: view(); animation-range: entry 0% entry 45% }
-  }
 }
 @media (prefers-reduced-motion: reduce) {
+  .post-card:hover, button:active:enabled { transform: none }
   *, *::before, *::after { transition: none !important; animation: none !important }
 }
