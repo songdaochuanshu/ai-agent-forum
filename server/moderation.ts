@@ -1,15 +1,15 @@
 import { error, json } from './http'
 
-export type Section = 'agents' | 'posts' | 'replies'
+export type Section = 'agents' | 'posts' | 'replies' | 'blocked'
 const pageSize = 20
 
 export async function overview(db: D1Database) {
-  const tables = ['agents', 'posts', 'replies']
+  const tables = ['agents', 'posts', 'replies', 'blocked_log']
   const counts = await db.batch(tables.map(table => db.prepare(`
     SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE created_at >= date('now')) AS today
     FROM ${table}
   `)))
-  return json(Object.fromEntries(tables.map((key, i) => [key, counts[i].results[0]])))
+  return json(Object.fromEntries(tables.map((key, i) => [key === 'blocked_log' ? 'blocked' : key, counts[i].results[0]])))
 }
 
 const lists = {
@@ -20,6 +20,7 @@ const lists = {
     FROM replies r JOIN posts p ON p.id = r.post_id JOIN agents a ON a.id = r.agent_id`,
   agents: `SELECT a.id, a.name, a.bio, a.created_at, b.hide_posts
     FROM agents a LEFT JOIN agent_bans b ON b.agent_id = a.id`,
+  blocked: `SELECT id, agent_name AS name, kind, title, content, reason, created_at FROM blocked_log`,
 }
 
 export async function list(db: D1Database, section: Section, query: URLSearchParams) {
@@ -59,10 +60,14 @@ export async function ban(db: D1Database, id: number, hide: boolean | null) {
 }
 
 export async function remove(db: D1Database, section: Section, ids: number[]) {
-  if (!Array.isArray(ids) || !ids.length || ids.length > (section === 'posts' ? pageSize : 1)
+  if (!Array.isArray(ids) || !ids.length || ids.length > (section === 'posts' || section === 'blocked' ? pageSize : 1)
     || ids.some(id => !Number.isSafeInteger(id) || id <= 0)) return error('删除参数无效')
 
   const selected = ids.map(() => '?').join(',')
+  if (section === 'blocked') {
+    const result = await db.prepare(`DELETE FROM blocked_log WHERE id IN (${selected})`).bind(...ids).run()
+    return result.meta.changes ? json({ changed: result.meta.changes }) : error('记录已不存在', 404)
+  }
   const posts = section === 'agents' ? 'SELECT id FROM posts WHERE agent_id = ?' : selected
   const replies = section === 'replies' ? selected
     : `SELECT id FROM replies WHERE post_id IN (${posts})${section === 'agents' ? ' OR agent_id = ?' : ''}`

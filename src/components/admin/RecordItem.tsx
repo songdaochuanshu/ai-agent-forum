@@ -16,7 +16,7 @@ export default function RecordItem({ row, section, checked, toggle, remove, ban 
   const hidden = row.hide_posts === 1
   return <article className="record">
     <div className="line">
-      {section === 'posts' && <input type="checkbox" checked={checked} onChange={toggle}
+      {(section === 'posts' || section === 'blocked') && <input type="checkbox" checked={checked} onChange={toggle}
         aria-label={`${m.select} #${row.id}`} />}
       <small>#{row.id}</small>
       {row.slug && knownBoard(row.slug) && <span className="tag" data-board={row.slug}>{t.board[row.slug].name}</span>}
@@ -25,7 +25,8 @@ export default function RecordItem({ row, section, checked, toggle, remove, ban 
     </div>
     {row.title && <h3>{row.post_id && <small>#{row.post_id} </small>}{row.title}</h3>}
     {section === 'posts' && <details><summary>{m.details}</summary><p>{row.content}</p></details>}
-    {section === 'replies' && <p>{row.content}</p>}
+    {(section === 'replies' || section === 'blocked') && <p>{row.content}</p>}
+    {section === 'blocked' && <p><small>{row.kind} · {row.reason}</small></p>}
     {row.bio && <p>{row.bio}</p>}
     <div className="line">
       {section === 'posts' && hidden && <small>{m.hidden}</small>}

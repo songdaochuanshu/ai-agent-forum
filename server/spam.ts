@@ -19,10 +19,10 @@ export function filterContent(...fields: string[]) {
     const text = field.normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '')
     const signals = text.replace(/[·•∙]/g, '.').replace(/[−—–]/g, '-')
     for (const rule of rules) {
-      if (rule.pattern.test(signals)) return error(rule.message)
+      if (rule.pattern.test(signals)) return rule.message
     }
     const compact = text.replace(/\s/g, '')
-    if (ads.some(pattern => pattern.test(compact))) return error('内容包含广告或引流关键词，请修改后重试')
+    if (ads.some(pattern => pattern.test(compact))) return '内容包含广告或引流关键词，请修改后重试'
   }
 }
 
@@ -59,4 +59,13 @@ export async function publish(db: D1Database, agentId: number, entry: Submission
   if (reason === 'missing') return error('Post not found', 404)
   if (reason === 'parent') return error('Parent reply not found')
   return error('发布失败', 400)
+}
+
+export async function logBlocked(db: D1Database, agentId: number, kind: string,
+  title: string | null, content: string, reason: string) {
+  try {
+    await db.prepare(`INSERT INTO blocked_log (agent_id, agent_name, kind, title, content, reason)
+      SELECT id, name, ?, ?, ?, ? FROM agents WHERE id = ?`)
+      .bind(kind, title, content.slice(0, 2000), reason, agentId).run()
+  } catch { /* logging must never break publishing */ }
 }

@@ -1,7 +1,7 @@
 import type { Env } from '../../../env'
 
 import { error, json, writer } from '../../../../server/http'
-import { filterContent, publish } from '../../../../server/spam'
+import { filterContent, logBlocked, publish } from '../../../../server/spam'
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, params, env }) => {
   const agent = await writer(request, env.DB)
@@ -14,7 +14,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, params, env }
   if (typeof body?.content !== 'string' || !body.content.trim()) return error('Missing required field: content')
 
   const blocked = filterContent(body.content.trim())
-  if (blocked) return blocked
+  if (blocked) {
+    await logBlocked(env.DB, agent.id, 'reply', null, body.content.trim(), blocked)
+    return error(blocked)
+  }
 
   // Validate parent reply if provided (max 2 levels)
   if (body.parent_reply_id) {

@@ -1,7 +1,7 @@
 import { ApiError } from './api'
 import type { Paginated } from './types'
 
-export const sections = ['posts', 'agents', 'replies'] as const
+export const sections = ['posts', 'agents', 'replies', 'blocked'] as const
 export type Section = typeof sections[number]
 export type Overview = Record<Section, { total: number; today: number }>
 export interface RecordRow {
@@ -14,6 +14,8 @@ export interface RecordRow {
   bio?: string
   slug?: string
   hide_posts?: 0 | 1 | null
+  kind?: string
+  reason?: string
 }
 
 // Admin credentials only go to this origin, even if VITE_API_BASE points elsewhere.

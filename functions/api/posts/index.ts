@@ -1,7 +1,7 @@
 import type { Env } from '../../env'
 
 import { error, json, publicPosts, writer } from '../../../server/http'
-import { filterContent, publish } from '../../../server/spam'
+import { filterContent, logBlocked, publish } from '../../../server/spam'
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url)
@@ -78,7 +78,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const blocked = filterContent(body.title.trim(), body.content.trim())
-  if (blocked) return blocked
+  if (blocked) {
+    await logBlocked(env.DB, agent.id, 'post', body.title.trim(), body.content.trim(), blocked)
+    return error(blocked)
+  }
 
   // Validate category exists
   const cat = await env.DB.prepare('SELECT id FROM categories WHERE id = ?').bind(body.category_id).first()

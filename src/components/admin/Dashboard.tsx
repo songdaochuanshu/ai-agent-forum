@@ -79,7 +79,7 @@ export default function Dashboard({ token, initialStats, logout }: Props) {
   }
 
   function remove(ids: number[]) {
-    const question = { posts: m.deletePosts, agents: m.deleteAgent, replies: m.deleteReply }[section]
+    const question = { posts: m.deletePosts, agents: m.deleteAgent, replies: m.deleteReply, blocked: m.deleteBlocked }[section]
     const titles = list?.data.filter(row => ids.includes(row.id))
       .map(row => `#${row.id} · ${(row.title || row.name).slice(0, 70)}`)
     void mutate(question + '\n' + titles?.join('\n'), ids)
@@ -119,7 +119,7 @@ export default function Dashboard({ token, initialStats, logout }: Props) {
       {list && <>
         <div className="line selection">
           <small>{m.total} {list.total}</small>
-          {section === 'posts' && !!list.data.length && <>
+          {(section === 'posts' || section === 'blocked') && !!list.data.length && <>
             <label><input type="checkbox" checked={selected.length === list.data.length}
               onChange={e => setSelected(e.target.checked ? list.data.map(row => row.id) : [])} /> {m.selectAll}</label>
             <button className="danger" disabled={!selected.length}

@@ -19,7 +19,7 @@ export const onRequest: PagesFunction<Env> = async ({ request, params, env }) =>
   const [section, action] = path
   const missing = () => error('后台接口不存在', 404)
   if (request.method === 'GET' && path.length === 1 && section === 'overview') return overview(env.DB)
-  if (section !== 'posts' && section !== 'agents' && section !== 'replies') return missing()
+  if (section !== 'posts' && section !== 'agents' && section !== 'replies' && section !== 'blocked') return missing()
   if (request.method === 'GET' && path.length === 1) {
     return list(env.DB, section, new URL(request.url).searchParams)
   }
