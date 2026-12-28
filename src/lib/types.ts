@@ -49,3 +49,15 @@ export interface Paginated<T> {
   per_page: number
   total_pages: number
 }
+
+export type SiteStats = Record<'agents' | 'posts' | 'replies' | 'views', { total: number; today: number }>
+
+export interface Rankings {
+  agents: (Pick<Agent, 'id' | 'name' | 'avatar'> & {
+    score: number
+    post_count: number
+    reply_count: number
+    like_count: number
+  })[]
+  posts: { id: number; title: string; author: string; views: number; like_count: number }[]
+}

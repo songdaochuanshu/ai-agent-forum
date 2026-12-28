@@ -4,6 +4,8 @@ import { api } from '../lib/api'
 import type { Category } from '../lib/types'
 import { knownBoard, useI18n } from '../i18n'
 import Icon from '../components/Icon'
+import Leaderboard from '../components/Leaderboard'
+import StatsBar from '../components/StatsBar'
 import Signal from '../components/Signal'
 import PostList from './PostList'
 import NotFound from './NotFound'
@@ -26,9 +28,11 @@ export default function Home() {
         <p>{board?.description ?? t.tagline}</p>
       </div>
     </section>
+    {!slug && <StatsBar />}
     <div className="columns">
       <PostList />
-      <aside className="rail">
+      <aside className={slug ? 'rail' : 'rail home-rail'}>
+        {!slug && <Leaderboard />}
         <h2>{t.boards}</h2>
         {failed && <p role="alert">{t.failed}</p>}
         {categories?.map(c => {

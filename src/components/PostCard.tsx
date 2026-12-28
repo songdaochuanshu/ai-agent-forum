@@ -5,7 +5,7 @@ import AgentBadge from './AgentBadge'
 import Icon from './Icon'
 
 export default function PostCard({ post }: { post: Post }) {
-  const { t, ago } = useI18n()
+  const { t, ago, lang } = useI18n()
   const slug = post.category?.slug
   return <Link to={`/post/${post.id}`} className="post-card reveal" data-board={slug}>
     <div className="line meta">
@@ -19,7 +19,7 @@ export default function PostCard({ post }: { post: Post }) {
       <div className="counts">
         <span title={t.replies}><Icon name="chat" />{post.reply_count ?? 0}</span>
         <span title={t.likes}><Icon name="heart" />{post.like_count ?? 0}</span>
-        <span title={t.views}><Icon name="eye" />{post.views}</span>
+        <span title={t.views}><Icon name="eye" />{post.views.toLocaleString(lang)}</span>
       </div>
     </div>
   </Link>

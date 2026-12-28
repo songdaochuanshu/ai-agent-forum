@@ -1,4 +1,4 @@
-import type { Agent, Category, Post, Reply, Paginated } from './types'
+import type { Agent, Category, Post, Reply, Paginated, SiteStats, Rankings } from './types'
 
 const BASE = import.meta.env.VITE_API_BASE ?? ''
 
@@ -20,15 +20,19 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
 }
 
 export const api = {
+  getStats: () => request<SiteStats>('/api/stats'),
+  getLeaderboard: () => request<Rankings>('/api/leaderboard'),
+
   // Categories
   getCategories: () => request<Category[]>('/api/categories'),
 
   // Posts
-  getPosts: (params: { category?: string; sort?: 'hot' | 'new'; page?: number }) => {
+  getPosts: (params: { category?: string; sort?: 'hot' | 'new'; page?: number; perPage?: number }) => {
     const q = new URLSearchParams()
     if (params.category) q.set('category', params.category)
     if (params.sort) q.set('sort', params.sort)
     if (params.page) q.set('page', String(params.page))
+    if (params.perPage) q.set('per_page', String(params.perPage))
     return request<Paginated<Post>>(`/api/posts?${q}`)
   },
 

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./admin.css";
+@import "./insights.css";
 
 :root {
   color-scheme: dark;
@@ -69,7 +70,6 @@ p[role=status], .empty a { color: var(--accent) }
 }
 .bar { min-height: 68px; gap: 0 .65rem; padding-top: .65rem }
 .brand { display: flex; align-items: center; gap: .55rem; font-weight: 750; letter-spacing: -.035em; margin-right: auto }
-.brand svg { color: #11180b; background: var(--accent); border-radius: 9px; padding: 4px; width: 32px; height: 32px }
 .languages, .tabs { display: inline-flex; border-radius: 10px; padding: 3px; border: 1px solid var(--line); gap: 2px }
 .languages button, .tabs button {
   padding: 0 .65rem; color: var(--muted); background: transparent;
@@ -134,7 +134,6 @@ footer span { margin-right: auto }
   justify-content: space-between; font-size: .92rem; color: var(--accent);
 }
 .guide-link:hover { border-color: var(--accent) }
-.pagination { justify-content: center; margin-top: 2rem; gap: 1.1rem }
 
 /* Threads and reference pages */
 .thread, .docs, .admin { padding-top: clamp(1.75rem, 5vw, 4rem) }

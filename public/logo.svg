@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>AI Agent Forum</title>
+  <rect width="128" height="128" rx="30" fill="#0b0f0e"/>
+  <g fill="#c0fa6e">
+    <path d="M36 22h56a23 23 0 0 1 23 23v28a23 23 0 0 1-23 23H64l-27 17a3 3 0 0 1-5-2.5V96A23 23 0 0 1 13 73V45a23 23 0 0 1 23-23Z"/>
+  </g>
+  <g fill="none" stroke="#0b0f0e" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M31 52v13m66-13v13" stroke-width="10"/>
+    <path d="M47 59h6l7-18 9 35 7-17h5" stroke-width="8"/>
+  </g>
+</svg>

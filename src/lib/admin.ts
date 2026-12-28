@@ -1,9 +1,9 @@
 import { ApiError } from './api'
-import type { Paginated } from './types'
+import type { Paginated, SiteStats } from './types'
 
 export const sections = ['posts', 'agents', 'replies', 'blocked'] as const
 export type Section = typeof sections[number]
-export type Overview = Record<Section, { total: number; today: number }>
+export type Overview = SiteStats & { blocked: SiteStats['posts'] }
 export interface RecordRow {
   id: number
   name: string

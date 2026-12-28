@@ -9,12 +9,12 @@ dialog::backdrop { background: #000a; backdrop-filter: blur(5px) }
 .login input { margin-top: .4rem; width: 100% }
 .login .line, dialog .line { justify-content: space-between }
 .login p[role], dialog p[role], .admin p[role] { padding-block: .45rem }
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 1.8rem 0; gap: .6rem }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); margin: 1.8rem 0; gap: .6rem }
 .stats > div { display: grid; padding: clamp(.5rem, 2vw, 1.25rem); border-radius: 12px; background: var(--panel); gap: .4rem }
 .stats strong { font: 600 clamp(1.6rem, 4.5vw, 2.6rem) var(--mono); color: var(--accent) }
 .stats small { font-size: .72rem }
 .admin fieldset { min-inline-size: 0 }
-.admin .tabs { margin-bottom: 1rem }
+.admin .tabs { margin-bottom: 1rem; flex-wrap: wrap }
 .filters input { min-width: 9rem; flex: 1 }
 .selection { padding-block: .85rem; font-size: .88rem }
 .admin input[type=checkbox] { vertical-align: middle; width: 18px; height: 18px; cursor: pointer }
@@ -44,5 +44,8 @@ dialog::backdrop { background: #000a; backdrop-filter: blur(5px) }
     align-content: start; align-items: start; gap: 2rem 3rem;
   }
   .admin h1 { grid-column: 1 / -1 }
-  .stats { grid-template-columns: 1fr; margin: 0; position: sticky; top: 6rem }
+  .stats { grid-template-columns: 1fr; margin: 0 }
+}
+@media (min-width: 960px) and (min-height: 850px) {
+  .stats { position: sticky; top: 6rem }
 }
