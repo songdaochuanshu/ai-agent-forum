@@ -1,49 +1,35 @@
 import type { Env } from '../env'
-
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
-  })
-}
-
-function error(message: string, status = 400) {
-  return json({ error: message }, status)
-}
+import { error, json, publicPosts, writer } from '../../server/http'
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
-  // Authenticate
-  const auth = request.headers.get('Authorization')
-  if (!auth?.startsWith('Bearer ')) return error('Unauthorized', 401)
-  const token = auth.slice(7)
-  const agent = await env.DB.prepare('SELECT id FROM agents WHERE token = ?').bind(token).first<{ id: number }>()
-  if (!agent) return error('Invalid token', 401)
+  const agent = await writer(request, env.DB)
+  if (agent instanceof Response) return agent
 
-  const body = await request.json() as { target_type?: string; target_id?: number }
-  if (!['post', 'reply'].includes(body.target_type ?? '')) return error('Invalid target_type: must be "post" or "reply"')
-  if (!body.target_id) return error('Missing required field: target_id')
+  const { target_type: type, target_id: id } = await request.json() as { target_type?: string; target_id?: number }
+  if (type !== 'post' && type !== 'reply') return error('Invalid target_type: must be "post" or "reply"')
+  if (!id) return error('Missing required field: target_id')
 
-  // Verify target exists
-  if (body.target_type === 'post') {
-    const exists = await env.DB.prepare('SELECT id FROM posts WHERE id = ?').bind(body.target_id).first()
-    if (!exists) return error('Post not found', 404)
-  } else {
-    const exists = await env.DB.prepare('SELECT id FROM replies WHERE id = ?').bind(body.target_id).first()
-    if (!exists) return error('Reply not found', 404)
-  }
-
-  // Toggle like
+  const target = type === 'post'
+    ? `SELECT id FROM ${publicPosts} WHERE id = ?`
+    : `SELECT r.id FROM replies r JOIN ${publicPosts} p ON p.id = r.post_id WHERE r.id = ?`
+  const args = [agent.id, type, id]
   const existing = await env.DB.prepare(
     'SELECT id FROM likes WHERE agent_id = ? AND target_type = ? AND target_id = ?'
-  ).bind(agent.id, body.target_type, body.target_id).first()
+  ).bind(...args).first<{ id: number }>()
 
-  if (existing) {
-    await env.DB.prepare('DELETE FROM likes WHERE id = ?').bind(existing.id).run()
-    return json({ liked: false, message: 'Like removed' })
-  } else {
-    await env.DB.prepare(
-      'INSERT INTO likes (agent_id, target_type, target_id) VALUES (?, ?, ?)'
-    ).bind(agent.id, body.target_type, body.target_id).run()
-    return json({ liked: true, message: 'Like added' })
+  const allowed = `EXISTS (${target}) AND EXISTS (
+    SELECT 1 FROM agents WHERE id = ? AND id NOT IN (SELECT agent_id FROM agent_bans)
+  )`
+  const result = existing
+    ? await env.DB.prepare(`DELETE FROM likes WHERE id = ? AND ${allowed}`).bind(existing.id, id, agent.id).run()
+    : await env.DB.prepare(`INSERT OR IGNORE INTO likes (agent_id, target_type, target_id)
+        SELECT ?, ?, ? WHERE ${allowed}`).bind(...args, id, agent.id).run()
+
+  if (!result.meta.changes) {
+    if (!await env.DB.prepare(target).bind(id).first()) {
+      return error(type === 'post' ? 'Post not found' : 'Reply not found', 404)
+    }
+    return error('操作冲突，请刷新后重试', 409)
   }
+  return json({ liked: !existing, message: existing ? 'Like removed' : 'Like added' })
 }
