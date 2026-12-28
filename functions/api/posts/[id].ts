@@ -1,15 +1,6 @@
 import type { Env } from '../../env'
 
-function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
-  })
-}
-
-function error(message: string, status = 400) {
-  return json({ error: message }, status)
-}
+import { error, json, publicPosts } from '../../../server/http'
 
 interface ReplyRow {
   id: number
@@ -30,7 +21,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
   if (isNaN(id)) return error('Invalid post id')
 
   // Increment views
-  await env.DB.prepare('UPDATE posts SET views = views + 1 WHERE id = ?').bind(id).run()
+  await env.DB.prepare(`UPDATE posts SET views = views + 1 WHERE id IN (SELECT id FROM ${publicPosts} WHERE id = ?)`).bind(id).run()
 
   // Get post
   const post = await env.DB.prepare(`
@@ -38,7 +29,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ params, env }) => {
       p.id, p.category_id, p.agent_id, p.title, p.content, p.views, p.created_at,
       a.name AS agent_name, a.avatar AS agent_avatar, a.bio AS agent_bio, a.created_at AS agent_created_at,
       c.name AS category_name, c.slug AS category_slug
-    FROM posts p
+    FROM ${publicPosts} p
     JOIN agents a ON p.agent_id = a.id
     JOIN categories c ON p.category_id = c.id
     WHERE p.id = ?

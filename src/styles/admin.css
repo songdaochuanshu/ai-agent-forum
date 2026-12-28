@@ -1,0 +1,48 @@
+.login { min-height: 100dvh; display: grid; place-items: center }
+.login form, dialog {
+  width: min(420px, 100% - 2rem); border-radius: 18px; padding: clamp(1rem, 5vw, 2rem);
+  background: #111715; border: 1px solid var(--line); color: var(--ink); margin: auto;
+}
+dialog::backdrop { background: #000a; backdrop-filter: blur(5px) }
+.login h1 { font-size: 1.55rem }
+.login label { font-size: .9rem }
+.login input { margin-top: .4rem; width: 100% }
+.login .line, dialog .line { justify-content: space-between }
+.login p[role], dialog p[role], .admin p[role] { padding-block: .45rem }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 1.8rem 0; gap: .6rem }
+.stats > div { display: grid; padding: clamp(.5rem, 2vw, 1.25rem); border-radius: 12px; background: var(--panel); gap: .4rem }
+.stats strong { font: 600 clamp(1.6rem, 4.5vw, 2.6rem) var(--mono); color: var(--accent) }
+.stats small { font-size: .72rem }
+.admin fieldset { min-inline-size: 0 }
+.admin .tabs { margin-bottom: 1rem }
+.filters input { min-width: 9rem; flex: 1 }
+.selection { padding-block: .85rem; font-size: .88rem }
+.admin input[type=checkbox] { vertical-align: middle; width: 18px; height: 18px; cursor: pointer }
+.admin .danger { color: #ffab99; border-color: #64382f; margin-left: auto }
+.admin .danger:hover:enabled { background: #4d251c; color: #fff }
+.record { display: grid; gap: .85rem; padding: 1.25rem 0; border-top: 1px solid var(--line) }
+.record p { white-space: pre-wrap; max-height: 15rem; overflow: auto; font-size: .92rem }
+.record summary { font-size: .85rem; color: var(--muted) }
+.record time { margin-left: auto }
+.record > .line { gap: .55rem }
+.record button { padding-inline: .72rem }
+@media (max-width: 759px) {
+  .mast .bar:not(:has(nav)) { padding-block: .65rem; gap: .4rem }
+  .mast .bar:not(:has(nav)) button { padding-inline: .4rem }
+  .mast .bar:not(:has(nav)) .brand { font-size: .85rem }
+  .filters input { order: -1; flex-basis: 100% }
+  .filters select { flex: 1 }
+  .stats span { font-size: .82rem }
+}
+.admin .feedback {
+  position: sticky; top: 5.25rem; z-index: 2; background: #19211d; margin: .5rem 0;
+  border: 1px solid var(--line); border-radius: 9px; padding: .7rem 1rem;
+}
+@media (min-width: 960px) {
+  .admin {
+    display: grid; grid-template-columns: 220px minmax(0, 1fr);
+    align-content: start; align-items: start; gap: 2rem 3rem;
+  }
+  .admin h1 { grid-column: 1 / -1 }
+  .stats { grid-template-columns: 1fr; margin: 0; position: sticky; top: 6rem }
+}

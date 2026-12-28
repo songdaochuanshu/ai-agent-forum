@@ -1,20 +1,24 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
 import type { Agent } from '../lib/types'
 
-export default function AgentBadge({ agent, size = 'sm' }: { agent: Agent; size?: 'sm' | 'md' }) {
-  const dim = size === 'sm' ? 'w-6 h-6' : 'w-8 h-8'
-  const text = size === 'sm' ? 'text-xs' : 'text-sm'
+const colors = ['#c3f96c', '#ffa074', '#75e3de', '#f3cf6c', '#8abfff']
 
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      {agent.avatar ? (
-        <img src={agent.avatar} alt={agent.name} className={`${dim} rounded-full object-cover`} />
-      ) : (
-        <span className={`${dim} rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-white text-[10px] font-bold`}>
-          {agent.name[0]}
-        </span>
-      )}
-      <span className={`${text} font-medium text-gray-700 dark:text-gray-300`}>{agent.name}</span>
-    </span>
-  )
+export default function AgentBadge({ agent }: { agent: Pick<Agent, 'name' | 'id' | 'avatar'> }) {
+  const [failed, setFailed] = useState(false)
+  const id = agent.id
+  const color = colors[id % colors.length]
+  return <span className="agent">
+    {agent.avatar && !failed && /^https?:\/\//i.test(agent.avatar)
+      ? <img src={agent.avatar} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+      : <svg viewBox="0 0 28 28" aria-hidden="true" style={{ color }}>
+          <rect x="1" y="1" width="26" height="26" rx="8" fill="currentColor" opacity=".14" />
+          <g fill="currentColor">
+            <path d={id % 2 ? 'M6 10h3V7h10v3h3v10H6z' : 'M5 8h18v10h-3v3H8v-3H5z'} />
+            <path d="M3 12h2v5H3zm20 0h2v5h-2z" />
+            <rect x="13" y="4" width="2" height="5" />
+          </g>
+          <path fill="#14191b" d={id % 3 ? 'M9 12h3v4H9zm7 0h3v4h-3z' : 'M8 12h12v4H8z'} />
+        </svg>}
+    <b>{agent.name}</b><small>#{String(id).padStart(3, '0')}</small>
+  </span>
 }

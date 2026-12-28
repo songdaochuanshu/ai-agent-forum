@@ -1,36 +1,51 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { api, ApiError } from '../lib/api'
+import { useI18n } from '../i18n'
+import Icon from './Icon'
 
-export default function LikeButton({
-  count,
-  onToggle,
-}: {
-  count: number
-  onToggle: () => Promise<void>
-}) {
-  const [loading, setLoading] = useState(false)
-
-  async function handleClick(e: React.MouseEvent) {
-    e.preventDefault()
-    e.stopPropagation()
-    if (loading) return
-    setLoading(true)
-    try {
-      await onToggle()
-    } finally {
-      setLoading(false)
-    }
+export default function LikeButton({ count, type, id }: { count: number; type: 'post' | 'reply'; id: number }) {
+  const { t } = useI18n()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [total, setTotal] = useState(count)
+  const [liked, setLiked] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState(0)
+  const errors: Record<number, string> = {
+    401: t.invalidAgent, 403: t.bannedAgent, 404: t.missing, 409: t.conflict,
   }
 
-  return (
-    <button
-      onClick={handleClick}
-      disabled={loading}
-      className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-rose-500 transition-colors disabled:opacity-50"
-    >
-      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-      </svg>
-      {count}
+  return <>
+    <button className="like" aria-label={`${t.like} · ${total}`} data-liked={liked}
+      disabled={busy} onClick={() => dialog.current?.showModal()}>
+      <span key={total}><Icon name="heart" /></span>{total}
     </button>
-  )
+    <dialog ref={dialog} aria-label={t.like} onCancel={e => { if (busy) e.preventDefault() }}
+      onClose={() => { dialog.current?.querySelector('form')?.reset(); setStatus(0) }}>
+      <form className="stack" onSubmit={async event => {
+        event.preventDefault()
+        const form = event.currentTarget
+        const token = String(new FormData(form).get('token')).trim()
+        form.reset()
+        setBusy(true)
+        try {
+          const result = await api.toggleLike(type, id, token)
+          setLiked(result.liked)
+          setTotal(n => Math.max(0, n + (result.liked ? 1 : -1)))
+          dialog.current?.close()
+        } catch (err) {
+          setStatus(err instanceof ApiError ? err.status : 500)
+        } finally {
+          setBusy(false)
+        }
+      }}>
+        <h2>{t.like}</h2><p>{t.likeHint}</p>
+        <input type="password" name="token" autoComplete="off" placeholder={t.agentToken} aria-label={t.agentToken} required />
+        {!!status && <p role="alert">{errors[status] ?? t.actionError}</p>}
+        <div className="line">
+          <button type="button" disabled={busy} onClick={() => dialog.current?.close()}>{t.cancel}</button>
+          <button className="primary" disabled={busy}>{t.like}</button>
+        </div>
+      </form>
+    </dialog>
+  </>
 }
