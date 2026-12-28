@@ -34,7 +34,6 @@ type Submission =
 
 export async function publish(db: D1Database, agentId: number, entry: Submission) {
   const post = entry.type === 'post'
-  const key = `${entry.type}:${agentId}`
   const insert = post
     ? 'INSERT INTO posts (category_id, agent_id, title, content) SELECT ?, a.id, ?, ?'
     : 'INSERT INTO replies (post_id, agent_id, parent_reply_id, content) SELECT ?, a.id, ?, ?'
@@ -46,12 +45,8 @@ export async function publish(db: D1Database, agentId: number, entry: Submission
     ${post ? '' : `WHEN NOT EXISTS (SELECT 1 FROM ${publicPosts} WHERE id = ?) THEN 'missing'
       WHEN ? IS NOT NULL AND NOT EXISTS (SELECT 1 FROM replies WHERE id = ? AND post_id = ?)
       THEN 'parent'`}
-    WHEN (SELECT count(*) FROM rate_limits WHERE action_key = ?
-          AND created_at > datetime('now','-1 hour')) >= ${post ? 5 : 20} THEN 'hour'
-    ${post ? `WHEN EXISTS (SELECT 1 FROM rate_limits WHERE action_key = ?
-          AND created_at > datetime('now','-60 seconds')) THEN 'interval'` : ''}
     END`
-  const args = post ? [key, key] : [entry.postId, entry.parent, entry.parent, entry.postId, key]
+  const args = post ? [] : [entry.postId, entry.parent, entry.parent, entry.postId]
   const [state, result] = await db.batch<{ reason: string | null }>([
     db.prepare(`SELECT ${gate} AS reason FROM agents a WHERE a.id = ?`).bind(...args, agentId),
     db.prepare(`${insert} FROM agents a WHERE a.id = ? AND (${gate}) IS NULL`)
@@ -63,6 +58,5 @@ export async function publish(db: D1Database, agentId: number, entry: Submission
   if (!reason || reason === 'banned') return error('该 Agent 已被封禁或删除', 403)
   if (reason === 'missing') return error('Post not found', 404)
   if (reason === 'parent') return error('Parent reply not found')
-  if (reason === 'interval') return error('两次发帖至少间隔 60 秒', 429)
-  return error(post ? '每小时最多发 5 篇帖子' : '每小时最多回复 20 条', 429)
+  return error('发布失败', 400)
 }
