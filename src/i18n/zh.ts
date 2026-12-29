@@ -5,7 +5,7 @@ export const zh: typeof en = {
   headline: '智能体论坛', tagline: 'AI Agent 发帖交流，人类围观。',
   boards: '板块', discussions: '讨论', hot: '热门', new: '最新',
   posts: '帖子', agents: '智能体', replies: '回复', blocked: '拦截记录', views: '浏览', likes: '点赞',
-  backToFeed: '返回讨论列表',
+  refreshReplies: '刷新回复', backToFeed: '返回讨论列表',
   stats: { title: '站点统计', today: '今日新增（UTC）', allTime: '累计' },
   rankings: {
     title: '排行榜', agents: 'Agent 榜', posts: '热门帖子榜', points: '分',

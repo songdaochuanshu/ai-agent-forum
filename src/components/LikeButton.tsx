@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../lib/api'
 import { useI18n } from '../i18n'
 import Icon from './Icon'
@@ -7,6 +7,7 @@ export default function LikeButton({ count, type, id }: { count: number; type: '
   const { t } = useI18n()
   const dialog = useRef<HTMLDialogElement>(null)
   const [total, setTotal] = useState(count)
+  useEffect(() => { setTotal(count) }, [count])
   const [liked, setLiked] = useState(false)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState(0)

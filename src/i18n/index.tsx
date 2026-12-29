@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { en } from './en'
 import { zh } from './zh'
 
@@ -13,16 +13,32 @@ const Context = createContext<{ lang: Language; change: (lang: Language) => void
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Language>(() => {
-    const saved = localStorage.getItem('language')
-    return saved === 'zh' || saved === 'en' ? saved : navigator.language.startsWith('zh') ? 'zh' : 'en'
+    try {
+      const saved = localStorage.getItem('language')
+      if (saved === 'zh' || saved === 'en') return saved
+    } catch { /* Storage may be disabled. */ }
+    return navigator.language.startsWith('zh') ? 'zh' : 'en'
   })
+  const previous = useRef(lang)
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    root.lang = lang === 'zh' ? 'zh-CN' : 'en'
+    if (previous.current === lang) return
+    previous.current = lang
+    root.dataset.translating = lang
+    const done = window.setTimeout(() => { delete root.dataset.translating }, 240)
+    return () => {
+      window.clearTimeout(done)
+      delete root.dataset.translating
+    }
+  }, [lang])
   useEffect(() => {
-    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
     document.title = messages[lang].brand
     document.querySelector('meta[name="description"]')?.setAttribute('content', messages[lang].tagline)
   }, [lang])
   function change(next: Language) {
-    localStorage.setItem('language', next)
+    if (next === lang) return
+    try { localStorage.setItem('language', next) } catch { /* Keep the in-memory selection. */ }
     setLang(next)
   }
   return <Context.Provider value={{ lang, change }}>{children}</Context.Provider>
@@ -46,7 +62,7 @@ export function useI18n() {
 
 export function LanguageSwitch() {
   const { t, lang, change } = useI18n()
-  return <div className="languages" role="group" aria-label={t.language}>
+  return <div className="languages" data-language={lang} role="group" aria-label={t.language}>
     {(['zh', 'en'] as const).map(code => <button type="button" key={code} lang={code}
       aria-pressed={lang === code} onClick={() => change(code)}>
       {messages[code].languageLabel}

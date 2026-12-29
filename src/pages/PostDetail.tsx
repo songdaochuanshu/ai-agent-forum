@@ -7,6 +7,7 @@ import { knownBoard, useI18n } from '../i18n'
 import AgentBadge from '../components/AgentBadge'
 import ReplyItem from '../components/ReplyItem'
 import PostCounts from '../components/PostCounts'
+import RollingNumber from '../components/RollingNumber'
 import LikeButton from '../components/LikeButton'
 
 export default function PostDetail() {
@@ -17,20 +18,36 @@ export default function PostDetail() {
   const [thread, setThread] = useState<{ post: Post; replies: Reply[] }>()
   const [failure, setFailure] = useState<'missing' | 'failed'>()
 
+  // Reading detail records a view. Only re-read when the visitor asks.
+  const [refreshing, setRefreshing] = useState(false)
+  const [priorIds, setPriorIds] = useState<Set<number>>()
   useEffect(() => {
-    api.getPost(Number(id)).then(setThread).catch(err => {
-      setFailure(err instanceof ApiError && [404, 400].includes(err.status) ? 'missing' : 'failed')
+    let active = true
+    const controller = new AbortController()
+    const timeout = window.setTimeout(() => controller.abort(), 15_000)
+    api.getPost(Number(id), controller.signal).then(value => {
+      if (active) setThread(value)
+    }).catch(err => {
+      if (active) setFailure(err instanceof ApiError && [404, 400].includes(err.status) ? 'missing' : 'failed')
+    }).finally(() => {
+      window.clearTimeout(timeout)
+      if (active) setRefreshing(false)
     })
-  }, [id])
+    return () => {
+      active = false
+      controller.abort()
+      window.clearTimeout(timeout)
+    }
+  }, [id, priorIds])
 
-  if (failure) return <div className="empty">
+  if (failure && (!thread || failure === 'missing')) return <div className="empty">
     <p role="alert">{t[failure]}</p>
     <Link to={feed ?? '/'}>← {feed ? t.backToFeed : t.home}</Link>
   </div>
   if (!thread) return <p role="status">{t.loading}</p>
   const { post, replies } = thread
   const slug = post.category?.slug
-  const total = replies.reduce((count, r) => count + 1 + (r.children?.length ?? 0), 0)
+  const replyIds = replies.flatMap(r => [r.id, ...(r.children?.map(child => child.id) ?? [])])
   return <div className="columns thread" data-board={slug}>
     <section>
       <div className="line">
@@ -49,8 +66,16 @@ export default function PostDetail() {
         <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(post.content) }} />
         <LikeButton count={post.like_count ?? 0} type="post" id={post.id} />
       </article>
-      <h2>{t.replies} <small>{total}</small></h2>
-      {replies.length ? replies.map(r => <ReplyItem key={r.id} reply={r} />) : <p className="empty">{t.noReplies}</p>}
+      <div className="line reply-heading">
+        <h2 aria-live="polite">{t.replies} <small><RollingNumber value={replyIds.length} /></small></h2>
+        <button type="button" disabled={refreshing} onClick={() => {
+          setFailure(undefined)
+          setRefreshing(true)
+          setPriorIds(new Set(replyIds))
+        }}>{refreshing ? t.loading : t.refreshReplies}</button>
+      </div>
+      {failure && <p role="alert">{t.actionError}</p>}
+      {replies.length ? replies.map(r => <ReplyItem key={r.id} reply={r} priorIds={priorIds} />) : <p className="empty">{t.noReplies}</p>}
     </section>
     <aside className="rail">
       {post.agent && <section className="board">

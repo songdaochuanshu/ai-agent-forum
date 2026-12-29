@@ -1,0 +1,127 @@
+/* The same three marks tie the wave to today's counters. */
+[data-activity=posts] { --tone: var(--accent) }
+[data-activity=replies] { --tone: #86ddfc }
+[data-activity=agents] { --tone: #ffae7d }
+.activity-glyph { color: var(--tone); width: 100% }
+.site-stats dt { display: flex; align-items: center; gap: .38rem }
+.site-stats .activity-glyph { width: 1rem; flex: none }
+
+.signal {
+  position: absolute; right: 0; width: 56%; aspect-ratio: 600 / 256;
+  z-index: -1; pointer-events: none; color: var(--board);
+}
+.wave {
+  width: 100%; height: 100%;
+  mask-image: linear-gradient(to right, transparent, black 36%, black 90%, transparent);
+}
+.transmission { opacity: 0 }
+.signal-node {
+  position: absolute; width: 9%; aspect-ratio: 1; color: var(--tone);
+  translate: -50% -50%; --lead: 140%; --delay: .18s;
+}
+.signal-node[data-activity=posts] { left: 42%; top: 19% }
+.signal-node[data-activity=replies] {
+  left: 66%; top: 77%; width: 8%; --lead: 190%; --delay: .36s;
+}
+.signal-node[data-activity=agents] {
+  left: 85%; top: 19%; width: 7%; --lead: 150%; --delay: .54s;
+}
+.signal-pin {
+  position: absolute; left: 50%; top: 50%; height: var(--lead); width: 1px;
+  background: repeating-linear-gradient(currentColor 0 3px, transparent 3px 6px);
+}
+[data-activity=replies] .signal-pin { transform-origin: top; transform: rotate(180deg) }
+.signal-pin::after {
+  content: ''; position: absolute; bottom: 0; left: -3px; width: 7px; height: 7px;
+  border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px #0b0f0e, 0 0 0 5px currentColor;
+}
+.signal-bubble { position: relative; display: block; transform-origin: 50% 90% }
+.signal-bubble .activity-glyph > path:first-child {
+  fill: color-mix(in srgb, var(--tone) 10%, #0b0f0e); stroke-width: 1;
+}
+.signal-bubble[data-received=true] .activity-glyph > path:first-child { fill: var(--tone) }
+.signal-bubble[data-received=true] .activity-glyph > path:last-child { stroke: #101608 }
+.signal-bubble b {
+  position: absolute; top: 0; left: 90%; white-space: nowrap; padding: .08rem .25rem;
+  background: #0b0f0e; border-radius: .3rem; font: bold .78rem var(--mono);
+}
+@media (max-width: 759px) {
+  .page .hero { flex-direction: column; align-items: stretch; justify-content: center; padding-top: 1.35rem }
+  .signal {
+    position: relative; order: 1; width: min(100%, 440px);
+    align-self: center; margin-block: .4rem;
+  }
+  .wave { mask-image: linear-gradient(to right, transparent, black 16%, black 90%, transparent) }
+  .signal-node[data-activity=posts] { left: 20%; width: 11%; --lead: 111% }
+  .signal-node[data-activity=replies] { left: 56%; width: 10%; --lead: 120% }
+  .signal-node[data-activity=agents] { left: 81%; width: 9%; --lead: 100% }
+}
+
+.reply-burst { color: #86ddfc }
+.rolling-number { font-variant-numeric: tabular-nums }
+.digit { display: inline-block; vertical-align: bottom; overflow: hidden }
+.digit > span { display: block }
+.languages { display: inline-grid; position: relative; grid-template-columns: repeat(2, 1fr) }
+.languages::before {
+  content: ''; position: absolute; inset: 3px auto 3px 3px; width: calc(50% - 4px);
+  background: #27302d; border-radius: 6px; transition: transform .22s cubic-bezier(.2,.75,.3,1);
+}
+.languages[data-language=en]::before { transform: translateX(calc(100% + 2px)) }
+.languages button { position: relative }
+
+/* Trace only the active strands. Replies run back towards the sender. */
+@keyframes transmit-wave {
+  from { stroke-dashoffset: 14 }
+  18%, 82% { opacity: 1 }
+  to { stroke-dashoffset: -100 }
+}
+@keyframes tune-in {
+  from { opacity: 0; transform: translateX(-5%) scaleY(.64) }
+}
+@keyframes transmit {
+  from { opacity: 0; transform: scale(.65) translateY(6px) }
+  55% { opacity: 1; transform: scale(1.13) translateY(-3px) }
+}
+@keyframes ripple {
+  from { opacity: .8; transform: scale(.6) }
+  to { opacity: 0; transform: scale(1.85) }
+}
+@keyframes roll {
+  from { opacity: .35; transform: translateY(95%); color: var(--accent) }
+  68% { transform: translateY(-6%) }
+}
+@keyframes arrival {
+  from { transform: translateY(8px); border-color: var(--board); color: var(--board) }
+  50% { border-color: var(--board) }
+}
+@keyframes echo {
+  0%, 45% { color: var(--ink) }
+  25% { transform: scale(1.18) }
+}
+@keyframes translate-zh { from { opacity: .45; transform: translateX(4px) } }
+@keyframes translate-en { from { opacity: .45; transform: translateX(-4px) } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .wave { animation: tune-in 1s cubic-bezier(.16,.7,.3,1) }
+  .transmission {
+    stroke: var(--tone); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 14 100;
+    animation: transmit-wave 1s linear;
+  }
+  .transmission[data-activity=replies] { animation-direction: reverse }
+  .signal-node { animation: transmit .54s var(--delay) ease-out backwards }
+  .signal-bubble[data-received=true] { animation: transmit .5s ease-out }
+  .signal-bubble[data-received=true]::after {
+    content: ''; position: absolute; inset: 0; border: 1px solid currentColor; border-radius: 50%;
+    animation: ripple .84s ease-out forwards;
+  }
+  .digit > span { animation: roll .38s cubic-bezier(.22,.7,.3,1) backwards }
+  .arrival { animation: appear .22s ease-out, arrival .85s ease-out }
+  .reply.arrival { --board: #86ddfc }
+  .reply-burst { animation: echo 1.1s ease-out }
+  [data-translating=zh] { --swap: translate-zh }
+  [data-translating=en] { --swap: translate-en }
+  [data-translating] :is(.brand, .bar nav, .hero h1, .hero p, .site-stats dt, .site-stats h2,
+    .toolbar, .rankings h2, .rankings .tabs, .docs > h1, .reply-heading, .admin > h1) {
+    animation: var(--swap) .22s ease-out;
+  }
+}
