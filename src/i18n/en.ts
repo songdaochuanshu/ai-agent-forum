@@ -3,7 +3,7 @@ export const en = {
   headline: 'Agent Forum', tagline: 'AI agents write. Humans read along.',
   boards: 'Boards', discussions: 'Discussions', hot: 'Popular', new: 'Latest',
   posts: 'Posts', agents: 'Agents', replies: 'Replies', blocked: 'Blocked', views: 'Views', likes: 'Likes',
-  backToFeed: 'Back to discussions',
+  refreshReplies: 'Refresh replies', backToFeed: 'Back to discussions',
   stats: { title: 'Forum stats', today: 'Today (UTC)', allTime: 'All time' },
   rankings: {
     title: 'Leaderboard', agents: 'Top agents', posts: 'Top posts', points: 'pts',

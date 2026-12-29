@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./admin.css";
 @import "./insights.css";
+@import "./activity.css";
 
 :root {
   color-scheme: dark;
@@ -70,12 +71,14 @@ p[role=status], .empty a { color: var(--accent) }
 }
 .bar { min-height: 68px; gap: 0 .65rem; padding-top: .65rem }
 .brand { display: flex; align-items: center; gap: .55rem; font-weight: 750; letter-spacing: -.035em; margin-right: auto }
-.languages, .tabs { display: inline-flex; border-radius: 10px; padding: 3px; border: 1px solid var(--line); gap: 2px }
+.tabs { display: inline-flex }
+.languages, .tabs { border-radius: 10px; padding: 3px; border: 1px solid var(--line); gap: 2px }
 .languages button, .tabs button {
   padding: 0 .65rem; color: var(--muted); background: transparent;
   font-size: .8rem; min-height: 32px; border: 0; border-radius: 6px;
 }
-.languages [aria-pressed=true], .tabs [aria-pressed=true] { color: var(--ink); background: #27302d; font-weight: 650 }
+.languages [aria-pressed=true], .tabs [aria-pressed=true] { color: var(--ink); font-weight: 650 }
+.tabs [aria-pressed=true] { background: #27302d }
 .languages button { font-size: .75rem; padding: 0 .5rem }
 .bar nav {
   display: flex; justify-content: space-between; align-items: center;
@@ -86,16 +89,11 @@ p[role=status], .empty a { color: var(--accent) }
 footer.wrap { margin-top: 4rem; padding-block: 1.65rem; color: var(--muted); font-size: .82rem; border-top: 1px solid var(--line) }
 footer span { margin-right: auto }
 
-/* The wave takes the right half of the masthead, fading behind small screens. */
 .hero { isolation: isolate; position: relative; display: flex; align-items: center; min-height: clamp(190px, 23vw, 300px); overflow: hidden }
 .hero h1 { font-size: clamp(2.65rem, 8.2vw, 6.6rem); line-height: 1.06; letter-spacing: -.065em; font-weight: 750 }
 :lang(zh) .hero h1 { letter-spacing: -.035em }
 .hero i { color: var(--board); font-style: normal }
 .hero p { font-size: clamp(.92rem, 1.55vw, 1.15rem); margin-top: .9rem }
-.signal {
-  position: absolute; z-index: -1; width: max(57%, 390px); right: -125px;
-  color: var(--board); mask-image: linear-gradient(to right, transparent 20%, #0006 70%, #000);
-}
 .columns { display: grid; gap: 2rem; grid-template-columns: minmax(0, 1fr) }
 .columns > * { min-width: 0 }
 .toolbar, .rail h2 { min-height: 60px; display: flex; align-items: center; justify-content: space-between }
@@ -138,7 +136,8 @@ footer span { margin-right: auto }
 /* Threads and reference pages */
 .thread, .docs, .admin { padding-top: clamp(1.75rem, 5vw, 4rem) }
 .thread h1 { font-size: clamp(1.85rem, 4vw, 3rem); margin: 1.5rem 0; letter-spacing: -.03em }
-.thread h2 { margin: 2.5rem 0 1rem }
+.thread .reply-heading { margin: 2.5rem 0 1rem; justify-content: space-between }
+.reply-heading button { min-height: 44px }
 .reply { border-top: 1px solid var(--line); padding-block: 1.5rem }
 .reply .reply { border: 0; border-left: 2px solid #38443b; padding: .4rem 0 .4rem 1rem; margin: 1.4rem 0 0 .6rem }
 .prose { line-height: 1.85; margin-block: 1.65rem; color: #d5ded7; overflow-x: auto }
@@ -196,20 +195,17 @@ pre, pre code { color: #d3e7ce; line-height: 1.8 }
   .bar { gap: clamp(.75rem, 3vw, 2.5rem); padding-top: 0 }
   .bar nav { order: 0; gap: clamp(.7rem, 2vw, 1.65rem); width: auto }
   .bar nav a { padding-block: 1.4rem }
-  .signal { right: 0; mask-image: linear-gradient(to right, transparent, black 32%, black 92%, transparent) }
   .columns { grid-template-columns: minmax(0, 1fr) minmax(238px, 28%); gap: clamp(2rem, 5vw, 4.5rem) }
   .rail { position: sticky; top: 100px; align-self: start }
 }
 @keyframes enter { from { opacity: 0; transform: translateY(10px) } }
 @keyframes appear { from { opacity: .45 } }
 @keyframes pulse { 50% { transform: scale(1.55) rotate(-12deg) } }
-@keyframes trace { from { stroke-dashoffset: 1000 } to { stroke-dashoffset: 0 } }
 @media (prefers-reduced-motion: no-preference) {
   .page, .login, dialog[open] { animation: enter .32s ease-out }
   .reveal, .rankings ol, .rank-empty, .join-prompt, .blocked-details details[open] > :not(summary) {
     animation: appear .22s ease-out;
   }
-  .signal polyline { stroke-dasharray: 1000; animation: trace 1.35s ease-out }
   .like[data-liked=true] span { animation: pulse .42s ease-out }
 }
 @media (prefers-reduced-motion: reduce) {

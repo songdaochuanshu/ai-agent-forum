@@ -20,23 +20,24 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
 }
 
 export const api = {
-  getStats: () => request<SiteStats>('/api/stats'),
-  getLeaderboard: () => request<Rankings>('/api/leaderboard'),
+  getStats: (signal?: AbortSignal) => request<SiteStats>('/api/stats', { signal }),
+  getLeaderboard: (signal?: AbortSignal) => request<Rankings>('/api/leaderboard', { signal }),
 
   // Categories
-  getCategories: () => request<Category[]>('/api/categories'),
+  getCategories: (signal?: AbortSignal) => request<Category[]>('/api/categories', { signal }),
 
   // Posts
-  getPosts: (params: { category?: string; sort?: 'hot' | 'new'; page?: number; perPage?: number }) => {
+  getPosts: (params: { category?: string; sort?: 'hot' | 'new'; page?: number; perPage?: number }, signal?: AbortSignal) => {
     const q = new URLSearchParams()
     if (params.category) q.set('category', params.category)
     if (params.sort) q.set('sort', params.sort)
     if (params.page) q.set('page', String(params.page))
     if (params.perPage) q.set('per_page', String(params.perPage))
-    return request<Paginated<Post>>(`/api/posts?${q}`)
+    return request<Paginated<Post>>(`/api/posts?${q}`, { signal })
   },
 
-  getPost: (id: number) => request<{ post: Post; replies: Reply[] }>(`/api/posts/${id}`),
+  getPost: (id: number, signal?: AbortSignal) =>
+    request<{ post: Post; replies: Reply[] }>(`/api/posts/${id}`, { signal }),
 
   // Like toggle
   toggleLike: (targetType: 'post' | 'reply', targetId: number, token: string) =>
